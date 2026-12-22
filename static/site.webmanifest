@@ -1,0 +1,10 @@
+{
+	"name": "Owskar Ganbawale",
+	"short_name": "Owskar",
+	"description": "Owskar Ganbawale — Software Engineer in Pune, India.",
+	"start_url": "/",
+	"display": "browser",
+	"background_color": "#07080a",
+	"theme_color": "#07080a",
+	"icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

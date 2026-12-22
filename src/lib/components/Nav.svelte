@@ -31,13 +31,16 @@
 
 <nav aria-label="Main">
 	<a class="brand" href="#top" aria-label="{me.name}, back to top">
-		<span class="mark">O</span><span class="nm">Owskar<span class="g">.</span></span>
+		<span class="mark">O</span><span class="nm">{me.first} <span class="last">{me.name.split(' ').slice(1).join(' ')}</span></span>
 	</a>
 	<div class="links">
 		{#each links as l}
 			<a href={l.href} class:on={current === l.href.slice(1)}>{l.label}</a>
 		{/each}
 	</div>
+	<a class="story" href="/story/" title="Walk through my life in 3D — six chapters">
+		<span class="spark" aria-hidden="true">✦</span> Story mode <span class="tag">3D</span>
+	</a>
 	<a class="cta" href="#contact">Contact</a>
 	<span class="bar" style:transform="scaleX({progress})"></span>
 </nav>
@@ -84,8 +87,12 @@
 		background: var(--ember);
 		color: var(--ink);
 	}
-	.g {
-		color: var(--ember);
+	.nm {
+		white-space: nowrap;
+	}
+	.last {
+		color: var(--mute);
+		font-weight: 500;
 	}
 	.links {
 		display: flex;
@@ -115,6 +122,38 @@
 	.cta:hover {
 		background: var(--ember);
 	}
+	.story {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		font-size: 0.88rem;
+		font-weight: 500;
+		color: var(--text);
+		padding: 0.5rem 0.6rem 0.5rem 0.8rem;
+		margin-right: -1rem;
+		border-radius: 999px;
+		border: 1px solid color-mix(in oklab, var(--ember) 55%, transparent);
+		background: color-mix(in oklab, var(--ember) 12%, transparent);
+		white-space: nowrap;
+		transition:
+			background 0.3s,
+			border-color 0.3s;
+	}
+	.story:hover {
+		background: color-mix(in oklab, var(--ember) 24%, transparent);
+		border-color: var(--ember);
+	}
+	.spark {
+		color: var(--ember);
+	}
+	.tag {
+		font: 600 0.62rem var(--mono, monospace);
+		letter-spacing: 0.08em;
+		padding: 0.15rem 0.35rem;
+		border-radius: 6px;
+		background: var(--ember);
+		color: var(--ink);
+	}
 	.bar {
 		position: absolute;
 		left: 0;
@@ -132,6 +171,22 @@
 			justify-content: space-between;
 		}
 		.links {
+			display: none;
+		}
+		nav {
+			gap: 0.6rem;
+		}
+		.last {
+			display: none;
+		}
+		.story {
+			margin-right: 0;
+			margin-left: auto;
+			padding: 0.45rem 0.55rem 0.45rem 0.7rem;
+		}
+	}
+	@media (max-width: 380px) {
+		.story .tag {
 			display: none;
 		}
 	}

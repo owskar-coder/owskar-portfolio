@@ -4,8 +4,9 @@
 // ─────────────────────────────────────────────────────────────
 
 export const me = {
-	name: 'Owskar Ganbawale',
+	name: 'Owskar Ganbawale', // also the site name shown in tabs, link previews and search results
 	first: 'Owskar',
+	site: 'https://owskar.com', // live address, no trailing slash — used for canonical links and search metadata
 	role: 'Software Engineer',
 	location: 'Pune, India',
 	email: 'owskarganbawale@gmail.com',
@@ -13,7 +14,7 @@ export const me = {
 	githubHandle: 'github.com/owskar',
 	linkedin: 'https://linkedin.com/in/owskar',
 	linkedinHandle: 'linkedin.com/in/owskar',
-	resume: 'resume.pdf', // drop your resume.pdf into /static
+	resume: '/resume.pdf', // drop your resume.pdf into /static (absolute, so it works from /story/ too)
 	status: 'Open to full-time roles & freelance builds',
 	headline: 'I build reliable full-stack systems and the data pipelines underneath them.',
 	intro:

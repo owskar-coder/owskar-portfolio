@@ -260,6 +260,14 @@
 				<a class="btn solid" href="#projects">See the work <span aria-hidden="true">↘</span></a>
 				<a class="btn" href="#contact">Get in touch</a>
 			</div>
+			<a class="story-link" href="/story/">
+				<span class="orb" aria-hidden="true"></span>
+				<span class="sl-text">
+					<b>Story mode</b>
+					<span>Walk through my life in 3D — candles, code, students, contests</span>
+				</span>
+				<span class="arrow" aria-hidden="true">→</span>
+			</a>
 		</div>
 	</div>
 
@@ -343,6 +351,65 @@
 		display: flex;
 		gap: 0.7rem;
 		flex-wrap: wrap;
+	}
+	/* the door into story mode */
+	.story-link {
+		margin-top: 1rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.85rem;
+		max-width: 100%;
+		padding: 0.6rem 1rem 0.6rem 0.6rem;
+		border-radius: 18px;
+		border: 1px solid color-mix(in oklab, var(--ember) 45%, transparent);
+		background: linear-gradient(100deg, color-mix(in oklab, var(--ember) 16%, transparent), rgba(255, 255, 255, 0.02));
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		color: var(--text);
+		text-decoration: none;
+		transition:
+			transform 0.35s var(--ease),
+			border-color 0.35s;
+	}
+	.story-link:hover {
+		transform: translateY(-2px);
+		border-color: var(--ember);
+	}
+	.orb {
+		flex: none;
+		width: 38px;
+		height: 38px;
+		border-radius: 50%;
+		background: radial-gradient(circle at 50% 68%, #fff 0 9%, #ffd27a 22%, #ff8a2a 46%, #ff6a3d22 70%, transparent 72%);
+		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ember) 50%, transparent);
+		animation: breathe 2.4s ease-in-out infinite;
+	}
+	@keyframes breathe {
+		50% {
+			filter: brightness(1.25);
+			transform: scale(1.06);
+		}
+	}
+	.sl-text {
+		display: grid;
+		line-height: 1.3;
+		min-width: 0;
+	}
+	.sl-text b {
+		font-weight: 600;
+		font-size: 0.95rem;
+	}
+	.sl-text span {
+		font-size: 0.8rem;
+		color: var(--mute);
+	}
+	.arrow {
+		margin-left: auto;
+		color: var(--ember);
+		transition: translate 0.35s var(--ease);
+	}
+	.story-link:hover .arrow {
+		translate: 4px 0;
 	}
 	.scroll {
 		position: absolute;
