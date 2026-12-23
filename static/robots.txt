@@ -1,3 +1,5 @@
-# allow crawling everything by default
+# Everything here is public: crawl away.
 User-agent: *
-Disallow:
+Allow: /
+
+Sitemap: https://owskar.com/sitemap.xml

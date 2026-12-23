@@ -23,6 +23,9 @@ from `me.name` and `me.site` in `src/lib/data.js`:
   what Google uses for the site name above a result
 - `static/site.webmanifest` for "add to home screen"
 
+The address is also written in `static/robots.txt` and `static/sitemap.xml`: change it there too if the
+domain changes, and add new pages to the sitemap.
+
 Google only picks the change up after it re-crawls the home page; you can ask for that in Search
 Console with **URL inspection → Request indexing** on `https://owskar.com/`.
 

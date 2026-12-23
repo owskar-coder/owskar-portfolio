@@ -11,6 +11,9 @@
 	import Contact from '#lib/components/Contact.svelte';
 	import { me } from '#lib/data.js';
 
+	const title = `${me.name} — ${me.role}`;
+	const desc = `${me.name} — ${me.role} in ${me.location}. Full-stack systems, data pipelines and the dashboards on top.`;
+
 	// Tells search engines the site's name is the person, not the domain.
 	// Google reads this from the home page for the "site name" shown above results.
 	const ld = JSON.stringify({
@@ -29,6 +32,7 @@
 				name: me.name,
 				jobTitle: me.role,
 				url: `${me.site}/`,
+				image: `${me.site}/og.jpg`,
 				sameAs: [me.github, me.linkedin]
 			}
 		]
@@ -36,6 +40,10 @@
 </script>
 
 <svelte:head>
+	<title>{title}</title>
+	<meta name="description" content={desc} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={desc} />
 	<meta property="og:url" content="{me.site}/" />
 	<link rel="canonical" href="{me.site}/" />
 	{@html `<script type="application/ld+json">${ld}</script>`}
