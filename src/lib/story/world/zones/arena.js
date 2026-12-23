@@ -1,236 +1,284 @@
 // @ts-nocheck — imperative WebGL scene code: verified by rendering, not by the type checker
-// 05 · The Arena — competitive programming. A neon contest arena: a live timer,
-// problem cards turning "Accepted", a leaderboard, a podium — and a gold ring to rise through.
+// 05 · The Arena — competitive programming. A contest night: the clock on the big screen, teams
+// with a balloon for every solved problem, a podium, a crowd — and a gold ring to rise through.
 
 import * as THREE from 'three';
-import { Builder, liveCanvas, canvasTexture, card, rr, FONTS, rng, ease, TAU } from '../kit.js';
-import { npc } from '../character.js';
+import { liveCanvas, canvasTexture, card, rr, FONTS, rng, TAU, ease } from '../kit.js';
+import { beam, halo } from '../flame.js';
 
 const RED = {
 	skyTop: '#040104', skyHorizon: '#2a0612', skyBottom: '#050102',
-	fog: '#1a050b', fogNear: 34, fogFar: 160,
-	hemiSky: '#ff8a9a', hemiGround: '#1a0508', hemi: 0.8,
-	sun: '#ffcf9a', sunI: 0.9, sunDir: [0.3, 0.7, 0.5], sunGlow: 0,
-	stars: 0.45, bloom: 0.42, exposure: 1.0, rim: 0.45
+	sky: 'day', skyK: 0, skyGain: 1.1, fog: '#2a0a14', fogNear: 26, fogFar: 260, fogSun: 0,
+	hemi: 0, sun: '#ffe4c4', sunI: 6, sunDir: [-0.35, 0.62, 0.7], sunGlow: 0,
+	stars: 0.6, bloom: 0.5, exposure: 1.35, rim: 0.55, env: 1, dof: 0.1, vignette: 0.34, sat: 1.05, shadowFar: 26
 };
+const WINS = { ...RED, dof: 0.2 };
+const RISE = { ...RED, sunI: 0, dof: 0 };
 const SKY = {
-	skyTop: '#3f8fe8', skyHorizon: '#dff3ff', skyBottom: '#ffffff',
-	fog: '#eef6ff', fogNear: 20, fogFar: 160,
-	hemiSky: '#e6f4ff', hemiGround: '#9ab0c0', hemi: 1.2,
-	sun: '#fff6e0', sunI: 2.2, sunDir: [0.4, 0.8, 0.3], sunGlow: 0.7,
-	stars: 0, bloom: 0.25, exposure: 1.0
+	...RED, skyTop: '#3f8fe8', skyHorizon: '#dff3ff', skyBottom: '#ffffff', skyK: 1,
+	fog: '#eef6ff', fogNear: 20, fogFar: 200, sun: '#fff6e0', sunI: 0, sunDir: [0.4, 0.8, 0.3], sunGlow: 0.4,
+	stars: 0, bloom: 0.25, exposure: 1.05, dof: 0, vignette: 0.2
 };
 
-const PROBLEMS = [
-	['A', 'Two Pointers', '#7ee787'],
-	['B', 'Binary Search', '#7ee787'],
-	['C', 'DP on Trees', '#7ee787'],
-	['D', 'Shortest Paths', '#7ee787']
-];
+const PROBLEMS = [['A', 'Two Pointers'], ['B', 'Binary Search'], ['C', 'DP on Trees'], ['D', 'Shortest Paths']];
 
 export default {
 	id: 'arena',
 	origin: [600, 0, -300],
 	span: 4.8,
 	card: [0, 0.7],
+	mirror: { y: 0, u: [0, 3.9] },
+	probes: [{ u: 0, at: [0, 3.2, 1.5] }],
 	stations: {
 		'arena-intro': [0.7, 1.7],
 		'arena-wins': [2.3, 3.3]
 	},
 	shots: [
-		{ u: 0, pos: [0, 15, 32], look: [0, 4, -6], fov: 46, cut: true },
-		{ u: 0.7, pos: [8, 4.6, 11], look: [-2, 4.2, -10], fov: 44 },
-		{ u: 1.7, pos: [7.4, 4.4, 10], look: [-2, 4.2, -10], fov: 44 },
-		{ u: 2.3, pos: [-7.5, 3.4, 5.5], look: [0.8, 2.6, -6], fov: 44 },
-		{ u: 3.3, pos: [-7.0, 3.6, 5.0], look: [0.8, 2.8, -6], fov: 44 },
-		{ u: 3.8, pos: [-1.5, 9, 3], look: [0, 34, -3], fov: 50 },
-		{ u: 4.3, pos: [0, 30, 0.5], look: [0, 70, -2], fov: 54 },
+		{ u: 0, pos: [0, 13, 25], look: [0, 4.6, -8], fov: 50, cut: true },
+		{ u: 0.7, pos: [7.2, 3.6, 9.6], look: [-1.6, 4.5, -10], fov: 45, focus: 17 },
+		{ u: 1.7, pos: [6.6, 3.3, 8.4], look: [-1.6, 4.5, -10], fov: 45, focus: 16 },
+		{ u: 2.3, pos: [-4.4, 2.5, 1.2], look: [0.5, 2.35, -6], fov: 42, focus: 8.6 },
+		{ u: 3.3, pos: [-3.9, 2.7, 0.7], look: [0.5, 2.4, -6], fov: 42, focus: 7.8 },
+		{ u: 3.8, pos: [-1.5, 9, 3], look: [0, 34, -3], fov: 56 },
+		{ u: 4.3, pos: [0, 30, 0.5], look: [0, 70, -2], fov: 56 },
 		{ u: 4.8, pos: [0, 78, 1], look: [0, 130, -6], fov: 54 }
 	],
 	atmosphere: [
 		{ u: 0, ...RED },
-		{ u: 3.6, ...RED },
+		{ u: 1.8, ...RED },
+		{ u: 2.3, ...WINS },
+		{ u: 3.35, ...WINS },
+		{ u: 3.75, ...RISE },
+		{ u: 4.15, ...RISE, skyK: 0.35 },
 		{ u: 4.8, ...SKY }
 	],
 
 	/** @param {any} ctx */
-	build(ctx) {
-		const { mats } = ctx;
-		const group = new THREE.Group();
-		const b = new Builder();
-		const s = new Builder();
-		const gb = new Builder();
-		const R = rng(57);
+	async build(ctx) {
+		const { uTime } = ctx;
+		const [arena, crowdMap] = await Promise.all([
+			ctx.loadSet('arena', { sun: false }),
+			new THREE.TextureLoader().loadAsync('/story/tex/crowd.webp'),
+			ctx.people('me', 'dev-b', 'stu-a')
+		]);
+		const group = new THREE.Group(), X = arena.extras, R = rng(57);
+		group.add(arena.group);
 
-		// floor + neon rings + spokes
-		s.cyl(24, 24.5, 0.3, 64, '#140a10', { y: -0.15 });
-		b.box(300, 0.1, 300, '#0b0508', { y: -0.4 });
-		for (const r of [8, 14, 20]) gb.add(new THREE.TorusGeometry(r, 0.05, 4, 96), '#ff3d5e', { y: 0.03, rx: Math.PI / 2 }, 1.6);
-		for (let i = 0; i < 12; i++) {
-			const a = (i / 12) * TAU;
-			gb.box(0.05, 0.02, 15, '#ff3d5e', { x: Math.sin(a) * 15.5, y: 0.02, z: Math.cos(a) * 15.5, ry: a }, 1.4);
-		}
-		// stands with a crowd of phone lights
-		for (let tier = 0; tier < 5; tier++) {
-			const r = 27 + tier * 2.4;
-			const n = 44;
-			for (let i = 0; i < n; i++) {
-				const a = (i / n) * TAU;
-				if (Math.cos(a) > 0.86) continue; // gap toward the camera
-				b.box(3.9, 1.0 + tier * 1.25, 2.4, tier % 2 ? '#2a0d16' : '#36111e', { x: Math.sin(a) * r, y: (1.0 + tier * 1.25) / 2, z: Math.cos(a) * r, ry: a });
-				if (R() < 0.7) gb.box(0.09, 0.14, 0.02, R() < 0.6 ? '#fff4d6' : '#ffd23f', { x: Math.sin(a) * (r - 1.3) + (R() - 0.5) * 2.5, y: 1.4 + tier * 1.25, z: Math.cos(a) * (r - 1.3), ry: a }, 2.2);
+		// ── the crowd: thousands of standing figures, each a card that sways and jumps ──
+		const spots = [];
+		X.tiers.forEach(([r, y], i) => {
+			const n = Math.floor((TAU * r) / (ctx.mobile ? 1.15 : 0.66));
+			for (let k = 0; k < n; k++) {
+				const a = ((k + R() * 0.6 + (i % 2) * 0.5) / n) * TAU;
+				if (R() > 0.86) continue;
+				spots.push([Math.sin(a) * r, y - 0.05, Math.cos(a) * r, a]);
 			}
+		});
+		const cg = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1.15, 2.3).translate(0, 1.11, 0);
+		cg.index = quad.index;
+		cg.attributes.position = quad.attributes.position;
+		cg.attributes.uv = quad.attributes.uv;
+		const at = new Float32Array(spots.length * 4), look = new Float32Array(spots.length * 4), tint = new Float32Array(spots.length * 3);
+		const CLOTH = ['#c83a4a', '#3a6ac8', '#e0a63a', '#4a9a6a', '#8a5ab8', '#d8d4cc', '#2a2c34', '#38404e', '#b85a8a', '#3a8a9a'].map((c) => new THREE.Color(c));
+		spots.forEach(([x, y, z, a], i) => {
+			at.set([x, y, z, a + Math.PI], i * 4);
+			look.set([Math.floor(R() * 10), R(), 0.9 + R() * 0.16, R()], i * 4);
+			const c = CLOTH[Math.floor(R() * CLOTH.length)];
+			tint.set([c.r, c.g, c.b], i * 3);
+		});
+		cg.setAttribute('aAt', new THREE.InstancedBufferAttribute(at, 4));
+		cg.setAttribute('aLook', new THREE.InstancedBufferAttribute(look, 4));
+		cg.setAttribute('aTint', new THREE.InstancedBufferAttribute(tint, 3));
+		cg.instanceCount = spots.length;
+		crowdMap.colorSpace = THREE.NoColorSpace;
+		crowdMap.anisotropy = 4;
+		const crowd = new THREE.Mesh(
+			cg,
+			new THREE.ShaderMaterial({
+				uniforms: { uTime, tMap: { value: crowdMap }, uHype: { value: 0.3 } },
+				vertexShader: /* glsl */ `
+					attribute vec4 aAt, aLook;
+					attribute vec3 aTint;
+					uniform float uTime, uHype;
+					varying vec2 vUv;
+					varying vec3 vTint, vW;
+					varying float vPh;
+					void main() {
+						float jump = abs( sin( uTime * ( 3.4 + aLook.w ) + aLook.y * 6.28 ) ) * 0.16 * uHype * step( 0.35, aLook.w );
+						float sway = sin( uTime * 1.3 + aLook.y * 6.28 ) * 0.035 * uv.y;
+						vec3 p = position * aLook.z;
+						if ( aLook.y > 0.5 ) p.x = - p.x;
+						float c = cos( aAt.w ), s = sin( aAt.w );
+						vec3 w = aAt.xyz + vec3( c, 0.0, - s ) * ( p.x + sway ) + vec3( 0.0, p.y + jump, 0.0 );
+						vUv = ( vec2( mod( aLook.x, 5.0 ), 1.0 - floor( aLook.x / 5.0 ) ) + uv ) / vec2( 5.0, 2.0 );
+						vTint = aTint;
+						vW = w;
+						vPh = aLook.y;
+						gl_Position = projectionMatrix * modelViewMatrix * vec4( w, 1.0 );
+					}`,
+				fragmentShader: /* glsl */ `
+					uniform sampler2D tMap;
+					uniform float uTime;
+					varying vec2 vUv;
+					varying vec3 vTint, vW;
+					varying float vPh;
+					void main() {
+						vec4 t = texture2D( tMap, vUv );
+						if ( t.a < 0.5 ) discard;
+						float cloth = smoothstep( 0.7, 0.95, t.g ), skin = smoothstep( 0.25, 0.5, t.g ) * ( 1.0 - cloth );
+						vec3 k = mix( vec3( 0.03, 0.02, 0.02 ), vec3( 0.42, 0.24, 0.16 ), skin );
+						k = mix( k, vTint, cloth );
+						// lit by the stage in front of them, red light from below, sweeping beams
+						float a = atan( vW.x, vW.z ), sweep = pow( 0.5 + 0.5 * sin( a * 3.0 + uTime * 0.7 + vW.y * 0.2 ), 6.0 );
+						vec3 light = vec3( 0.40, 0.13, 0.15 ) + vec3( 0.9, 0.55, 0.46 ) * sweep + vec3( 0.5, 0.35, 0.3 ) * smoothstep( 9.0, 0.0, vW.y );
+						gl_FragColor = vec4( k * light * ( 0.25 + 1.5 * t.r * t.r ), 1.0 );
+					}`
+			})
+		);
+		crowd.frustumCulled = false;
+		group.add(crowd);
+
+		// phone lights held up in the crowd
+		const NP = ctx.mobile ? 160 : 420, pp = new Float32Array(NP * 3), ps = new Float32Array(NP);
+		for (let i = 0; i < NP; i++) {
+			const [x, y, z] = spots[Math.floor(R() * spots.length)];
+			pp.set([x * 0.985, y + 2.0 + R() * 0.25, z * 0.985], i * 3);
+			ps[i] = R();
 		}
-		// spotlight rigs
-		const beams = [];
-		for (let i = 0; i < 4; i++) {
-			const a = (i / 4) * TAU + 0.6;
-			const x = Math.sin(a) * 30, z = Math.cos(a) * 30;
-			b.box(0.4, 16, 0.4, '#2a2a33', { x, y: 8, z });
-			gb.ball(0.5, 1, '#fff1d6', { x, y: 16.2, z }, 1.8);
-			const beam = new THREE.Mesh(
-				new THREE.ConeGeometry(3.2, 22, 24, 1, true).translate(0, -11, 0),
-				new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff7a8a').multiplyScalar(0.13), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
-			);
-			beam.position.set(x, 16.2, z);
-			beam.rotation.order = 'YXZ'; // tilt down first, then yaw toward the stage
-			group.add(beam);
-			beams.push({ beam, a });
+		const pg = new THREE.BufferGeometry();
+		pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+		pg.setAttribute('aSeed', new THREE.BufferAttribute(ps, 1));
+		const phones = new THREE.Points(pg, new THREE.ShaderMaterial({
+			uniforms: { uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+			vertexShader: 'attribute float aSeed; uniform float uTime; varying float vA; void main() { vec3 p = position; p.x += sin( uTime * 1.2 + aSeed * 40.0 ) * 0.14; vec4 v = modelViewMatrix * vec4( p, 1.0 ); gl_Position = projectionMatrix * v; gl_PointSize = clamp( 420.0 / - v.z, 3.0, 26.0 ); vA = 0.55 + 0.45 * sin( uTime * ( 1.0 + aSeed * 2.0 ) + aSeed * 90.0 ); }',
+			fragmentShader: 'varying float vA; void main() { float d = length( gl_PointCoord - 0.5 ) * 2.0; float k = exp( - d * d * 9.0 ) * 5.0 + exp( - d * d * 60.0 ) * 12.0; gl_FragColor = vec4( vec3( 1.0, 0.93, 0.82 ) * k * vA * smoothstep( 1.0, 0.7, d ), 1.0 ); }'
+		}));
+		phones.frustumCulled = false;
+		group.add(phones);
+
+		// ── moving heads ──
+		const beams = X.heads.filter((_, i) => i % 2 === 0).map(([x, y, z], i) => {
+			const pivot = new THREE.Group();
+			pivot.position.set(x, y, z);
+			pivot.rotation.order = 'YXZ';
+			pivot.add(beam([0, 0, 0], [0, -19, 0], 0.1, 1.9, i % 2 ? '#ff6a7e' : '#ffe2c4', 0.16, uTime, { noise: 0.45, seg: 24 }));
+			group.add(pivot);
+			return { pivot, a: Math.atan2(x, z + 5), i };
+		});
+		for (const [x, y, z] of X.heads) {
+			const h = halo('#ffd8c8', 1.5, 0.35);
+			h.position.set(x, y, z);
+			group.add(h);
 		}
 
-		// the contest clock
-		b.box(13, 4.8, 0.5, '#1a0a12', { y: 7.6, z: -17 });
-		b.box(0.4, 6, 0.4, '#2a2a33', { x: -5.5, y: 3, z: -17.3 });
-		b.box(0.4, 6, 0.4, '#2a2a33', { x: 5.5, y: 3, z: -17.3 });
-		const clock = liveCanvas(1024, 368);
-		const clockFace = card(clock.tex, 12.4, 4.4, { transparent: false, glow: 1.1 });
-		clockFace.position.set(0, 7.6, -16.73);
-		group.add(clockFace);
+		// ── screens ──
+		const clock = liveCanvas(1280, 480), board = liveCanvas(640, 640);
+		const put = (s, tex, glow) => {
+			const m = card(tex, s.w, s.h, { transparent: false, glow, fog: false });
+			m.position.set(...s.at);
+			m.rotation.y = s.ry;
+			m.translateZ(0.01);
+			group.add(m);
+		};
+		put(X.screens[0], clock.tex, 1.5);
+		put(X.screens[1], board.tex, 1.2);
+		put(X.screens[2], board.tex, 1.2);
 
-		// leaderboard bars
-		const lb = { x: 12, z: -8, ry: -0.9 };
-		b.push({ x: lb.x, z: lb.z, ry: lb.ry });
-		gb.push({ x: lb.x, z: lb.z, ry: lb.ry }); // the bars live on the glow builder
-		b.box(6.4, 0.3, 1.6, '#1a0a12', { y: 0.15 });
-		for (let i = 0; i < 8; i++) {
-			const h = 6.2 - i * 0.62;
-			gb.box(0.55, h, 0.55, i === 0 ? '#ffd23f' : '#ff3d5e', { x: -2.8 + i * 0.8, y: 0.3 + h / 2 }, i === 0 ? 1.15 : 0.85 + (8 - i) * 0.04);
-		}
-		b.cone(0.45, 0.6, 5, '#ffd23f', { x: -2.8, y: 6.9 });
-		b.pop();
-		gb.pop();
-
-		// podium 2-1-3
-		const pod = [[-2.3, 1.0, '2', '#c9d1d9'], [0, 1.5, '1', '#ffd23f'], [2.3, 0.7, '3', '#e3955a']];
-		for (const [x, h, n, c] of pod) {
-			b.box(2.2, Number(h), 2.0, '#2a0f1a', { x: Number(x), y: Number(h) / 2, z: -6 });
-			gb.box(2.22, 0.06, 2.02, String(c), { x: Number(x), y: Number(h), z: -6 }, 1.4);
-			gb.text(String(n), { size: 0.62, depth: 0.06, bevel: 0 }, String(c), { x: Number(x), y: Number(h) / 2 - 0.3, z: -4.96 }, 1.6);
-		}
-
-		// the gold ring overhead (we rise through it)
-		s.add(new THREE.TorusGeometry(7, 0.6, 16, 72), '#d9a520', { y: 34, rx: Math.PI / 2 });
-		gb.add(new THREE.TorusGeometry(7.65, 0.06, 4, 96), '#ffd23f', { y: 34, rx: Math.PI / 2 }, 2);
-		gb.add(new THREE.TorusGeometry(6.35, 0.06, 4, 96), '#ffd23f', { y: 34, rx: Math.PI / 2 }, 2);
-
-		group.add(b.build(mats.solid), s.build(mats.smooth), gb.build(mats.glow));
-
-		// problem cards
-		const cards = PROBLEMS.map(([letter, title, ok], i) => {
-			const tex = canvasTexture(512, 300, (g, w, h) => {
-				g.fillStyle = 'rgba(22,6,12,0.92)';
-				rr(g, 4, 4, w - 8, h - 8, 28);
+		// problem cards: panes of light beside the stage
+		const cards = PROBLEMS.map(([letter, title], i) => {
+			const tex = canvasTexture(640, 340, (g, w, h) => {
+				const gr = g.createLinearGradient(0, 0, w, h);
+				gr.addColorStop(0, 'rgba(60, 12, 26, 0.92)');
+				gr.addColorStop(1, 'rgba(24, 6, 14, 0.80)');
+				rr(g, 6, 6, w - 12, h - 12, 26);
+				g.fillStyle = gr;
 				g.fill();
-				g.strokeStyle = 'rgba(255,61,94,0.8)';
+				g.strokeStyle = '#ff5a74';
 				g.lineWidth = 5;
-				rr(g, 4, 4, w - 8, h - 8, 28);
 				g.stroke();
-				g.fillStyle = '#ff3d5e';
-				g.font = `700 92px ${FONTS.body}`;
-				g.fillText(String(letter), 34, 112);
-				g.fillStyle = '#f5e9ec';
-				g.font = `700 42px ${FONTS.body}`;
-				g.fillText(String(title), 120, 92);
-				g.fillStyle = '#b98a95';
-				g.font = `500 24px ${FONTS.mono}`;
-				g.fillText('time limit 1s · 256 MB', 120, 130);
-				g.fillStyle = String(ok);
-				rr(g, 34, 186, 290, 72, 36);
+				g.fillStyle = '#ff4a68';
+				g.font = `700 118px ${FONTS.body}`;
+				g.fillText(letter, 40, 142);
+				g.fillStyle = '#fff2f4';
+				g.font = `700 52px ${FONTS.body}`;
+				g.fillText(title, 150, 104);
+				g.fillStyle = '#d8a4ae';
+				g.font = `500 28px ${FONTS.mono}`;
+				g.fillText('1 s · 256 MB', 150, 150);
+				rr(g, 40, 210, 340, 84, 42);
+				g.fillStyle = '#7ee787';
 				g.fill();
 				g.fillStyle = '#06210f';
-				g.font = `700 36px ${FONTS.body}`;
-				g.fillText('✓ Accepted', 62, 234);
+				g.font = `700 44px ${FONTS.body}`;
+				g.fillText('✓ Accepted', 74, 267);
 			});
-			const m = card(tex, 3.0, 1.76, { glow: 1.08 });
-			const a = -0.5 + i * 0.32;
-			m.position.set(-8 + i * 2.4, 3.2 + (i % 2) * 1.4, -9 + i * 0.6);
-			m.rotation.y = 0.45 - i * 0.08;
+			const m = card(tex, 2.5, 1.33, { glow: 1.25, side: THREE.DoubleSide });
+			m.position.set(-9.6 + (i % 2) * 2.75, 3.3 - Math.floor(i / 2) * 1.5, -6.8 - (i % 2) * 1.0);
+			m.rotation.y = 0.45;
 			group.add(m);
-			return { m, base: m.position.y, a };
+			return { m, base: m.position.y };
 		});
 
-		// confetti over the podium
-		const CN = 140;
-		const confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.12, 0.07), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CN);
-		const cc = ['#ffd23f', '#ff3d5e', '#ffffff', '#58e6ff'].map((c) => new THREE.Color(c).multiplyScalar(1.14));
+		// confetti
+		const CN = ctx.mobile ? 160 : 420, confetti = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.075, 0.045), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CN);
+		const cc = ['#ffc93a', '#ff3d5e', '#ffffff', '#58d6ff'].map((c) => new THREE.Color(c).multiplyScalar(0.8));
 		const conf = Array.from({ length: CN }, (_, i) => {
 			confetti.setColorAt(i, cc[i % cc.length]);
-			return { x: (R() - 0.5) * 9, z: -6 + (R() - 0.5) * 5, ph: R(), sp: 0.25 + R() * 0.25, rx: R() * 6, ry: R() * 6 };
+			return { x: (R() - 0.5) * 11, z: -6 + (R() - 0.5) * 9, ph: R(), sp: 0.07 + R() * 0.07, rx: R() * 6, ry: R() * 6 };
 		});
+		confetti.frustumCulled = false;
 		group.add(confetti);
 
-		// me, champion — with second and third place either side, clapping
-		const me = ctx.makeAvatar();
-		me.root.position.set(0, 1.5, -6);
-		me.setPose('cheer');
-		group.add(me.root);
-		const finalists = [
-			[npc(101, { build: 'm', top: { kind: 'hoodie', color: '#3a86ff' } }), -2.3, 1.0, 0.15],
-			[npc(102, { build: 'f', top: { kind: 'tee', color: '#06d6a0' } }), 2.3, 0.7, -0.15]
-		].map(([look, x, y, ry]) => {
-			const p = ctx.makePerson(look);
+		// ── the podium ──
+		const stand = (id, pose, x, y, ry) => {
+			const p = ctx.person(id, { pose });
 			p.root.position.set(x, y, -6);
 			p.root.rotation.y = ry;
-			p.setPose('clap');
 			group.add(p.root);
 			return p;
-		});
+		};
+		const me = stand('me', 'cheer', 0, 1.5, -0.12);
+		const finalists = [stand('dev-b', 'clap', -2.3, 1.0, 0.25), stand('stu-a', 'clap', 2.3, 0.7, -0.35)];
 
-		const m4 = new THREE.Matrix4();
-		const q = new THREE.Quaternion();
-		const e = new THREE.Euler();
-		const p = new THREE.Vector3();
-		const one = new THREE.Vector3(1, 1, 1);
+		const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
 		let lastDraw = -1;
 		return {
 			group,
 			/** @param {any} f */
 			update(f) {
-				const t = f.time;
+				const t = f.time, u = f.uL;
 				me.lookAt(f.camera.position);
 				me.update(f.dt);
-				for (const p of finalists) p.update(f.dt);
-				for (const { beam, a } of beams) {
-					// R_y(a)·(0,0,-1) points from the rig back toward the centre
-					beam.rotation.x = 0.8 + Math.sin(t * 0.6 + a) * 0.18; // lands ~12 m from centre
-					beam.rotation.y = a + Math.sin(t * 0.4 + a * 2) * 0.35;
+				for (const x of finalists) x.update(f.dt);
+				if (f.lights) {
+					const [a, b] = f.lights;
+					a.color.set('#ff4a66');
+					a.intensity = 26;
+					a.position.set(-3.2, 3.4, -9.4);
+					b.color.set('#ffb45a');
+					b.intensity = 26;
+					b.position.set(3.2, 3.6, -9.4);
+					for (const l of [a, b]) {
+						l.decay = 2;
+						l.distance = 12;
+						l.position.add(group.position);
+					}
 				}
-				cards.forEach((c, i) => {
-					c.m.position.y = c.base + Math.sin(t * 1.2 + i) * 0.15;
-				});
+				crowd.material.uniforms.uHype.value = 0.35 + 0.65 * ease(u, 1.8, 2.4);
+				for (const { pivot, a, i } of beams) pivot.rotation.set(0.55 + Math.sin(t * 0.55 + i * 1.7) * 0.42, a + Math.PI + Math.sin(t * 0.37 + i * 2.1) * 0.8, 0);
+				cards.forEach((c, i) => (c.m.position.y = c.base + Math.sin(t * 1.1 + i) * 0.07));
 				for (let i = 0; i < CN; i++) {
-					const c = conf[i];
-					const k = (t * c.sp + c.ph) % 1;
-					p.set(c.x + Math.sin(t + i) * 0.3, 9 - k * 9, c.z);
+					const c = conf[i], k = (t * c.sp + c.ph) % 1;
+					p.set(c.x + Math.sin(t * 0.9 + i) * 0.35, 13 - k * 13, c.z + Math.cos(t * 0.7 + i) * 0.2);
 					q.setFromEuler(e.set(c.rx + t * 3, c.ry + t * 2, 0));
-					m4.compose(p, q, one);
-					confetti.setMatrixAt(i, m4);
+					confetti.setMatrixAt(i, m4.compose(p, q, one));
 				}
 				confetti.instanceMatrix.needsUpdate = true;
 				if (t - lastDraw > 0.1) {
 					lastDraw = t;
 					drawClock(clock.g, clock.w, clock.h, t);
-					clock.tex.needsUpdate = true;
+					drawBoard(board.g, board.w, board.h, t);
+					clock.tex.needsUpdate = board.tex.needsUpdate = true;
 				}
 			}
 		};
@@ -238,21 +286,60 @@ export default {
 };
 
 function drawClock(g, w, h, t) {
-	g.fillStyle = '#12050a';
+	const gr = g.createLinearGradient(0, 0, 0, h);
+	gr.addColorStop(0, '#2a0812');
+	gr.addColorStop(1, '#0e0308');
+	g.fillStyle = gr;
 	g.fillRect(0, 0, w, h);
-	g.fillStyle = '#ff3d5e';
-	g.font = `500 34px ${FONTS.mono}`;
+	// slow diagonal bands
+	g.fillStyle = 'rgba(255, 61, 94, 0.08)';
+	for (let i = -2; i < 10; i++) {
+		const x = i * 180 + ((t * 30) % 180);
+		g.beginPath();
+		g.moveTo(x, h);
+		g.lineTo(x + 70, h);
+		g.lineTo(x + 230, 0);
+		g.lineTo(x + 160, 0);
+		g.fill();
+	}
 	g.textAlign = 'center';
-	g.fillText('● CONTEST ENDS IN', w / 2, 74);
-	const left = Math.max(0, 7199 - Math.floor(t * 4) % 7200);
-	const hh = String(Math.floor(left / 3600)).padStart(2, '0');
-	const mm = String(Math.floor((left % 3600) / 60)).padStart(2, '0');
-	const ss = String(left % 60).padStart(2, '0');
-	g.fillStyle = '#ffe9ee';
-	g.font = `700 170px ${FONTS.mono}`;
-	g.fillText(`${hh}:${mm}:${ss}`, w / 2, 250);
-	g.fillStyle = '#b98a95';
-	g.font = `500 28px ${FONTS.mono}`;
-	g.fillText('A ✓   B ✓   C ✓   D ✓      penalty 0', w / 2, 320);
+	g.fillStyle = '#ff5a76';
+	g.font = `600 44px ${FONTS.mono}`;
+	g.fillText('● CONTEST ENDS IN', w / 2, 92);
+	const left = Math.max(0, 7199 - (Math.floor(t * 4) % 7200));
+	const hh = String(Math.floor(left / 3600)).padStart(2, '0'), mm = String(Math.floor((left % 3600) / 60)).padStart(2, '0'), ss = String(left % 60).padStart(2, '0');
+	g.fillStyle = '#fff0f2';
+	g.font = `700 224px ${FONTS.mono}`;
+	g.fillText(`${hh}:${mm}:${ss}`, w / 2, 322);
+	g.fillStyle = '#e0a8b2';
+	g.font = `500 38px ${FONTS.mono}`;
+	g.fillText('A ✓   B ✓   C ✓   D ✓      penalty 0', w / 2, 416);
 	g.textAlign = 'left';
+}
+
+/** an abstract standings table: rows of solved problems lighting up */
+function drawBoard(g, w, h, t) {
+	g.fillStyle = '#16060c';
+	g.fillRect(0, 0, w, h);
+	g.fillStyle = '#ff5a76';
+	g.font = `700 46px ${FONTS.body}`;
+	g.fillText('Standings', 36, 70);
+	for (let i = 0; i < 8; i++) {
+		const y = 104 + i * 64;
+		g.fillStyle = i ? 'rgba(255, 90, 118, 0.10)' : 'rgba(255, 201, 58, 0.22)';
+		rr(g, 28, y, w - 56, 54, 12);
+		g.fill();
+		g.fillStyle = i ? '#f0c4cc' : '#ffd25a';
+		g.font = `700 32px ${FONTS.mono}`;
+		g.fillText(String(i + 1), 48, y + 38);
+		g.fillStyle = i ? 'rgba(240, 196, 204, 0.55)' : '#ffd25a';
+		rr(g, 96, y + 20, 150 - ((i * 37) % 60), 14, 7);
+		g.fill();
+		for (let k = 0; k < 6; k++) {
+			const solved = k < 6 - Math.floor(i * 0.75), blink = i === 2 && k === 4 && Math.sin(t * 5) > 0;
+			g.fillStyle = blink ? '#ffd25a' : solved ? '#6fdc7c' : 'rgba(255, 255, 255, 0.10)';
+			rr(g, 290 + k * 52, y + 10, 40, 34, 8);
+			g.fill();
+		}
+	}
 }

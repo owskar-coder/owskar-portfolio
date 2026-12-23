@@ -52,48 +52,57 @@ It reads facts from `src/lib/data.js` (role, company, projects, achievements) �
 
 ### The 3D me (and everyone else)
 
-People are built in code in `src/lib/story/world/character.js` — no model files to download:
+People are rigged, textured models in `static/story/people/` (`.glb` plus colour, normal and hair
+textures). `src/lib/story/world/people.js` loads them and moves them: poses by name (`idle`, `wave`,
+`hold`, `type`, `handshake`, `teach`, `cheer`, `walk`, `skydive`, …), blinking, eyes that follow the
+camera, breathing, fingers.
 
-- a sculpted head (brow ridge, eye sockets, cheekbones, nose, lips, jaw, ears) with real eyes,
-  brows, and hair and beard grown as shells over the scalp;
-- a body lofted as continuous surfaces with smooth weights at every joint, so elbows, knees, hips
-  and the spine bend instead of hinging; clothes are part of the same surface;
-- one skinned mesh per person (a single draw call), posed by name: `idle`, `wave`, `hold`, `type`,
-  `carry`, `handshake`, `teach`, `cheer`, `clap`, `work`, `laptop`, `drive`, `skydive`, …
-
-My look is **`LOOKS.me`** — matched to my portrait: skin tone, the swept-up black hair, the short
-boxed beard, thick brows, black hoodie with a green `</>` print, dark jeans, white sneakers. Change
-any of those values there (colours are plain hex). Other people come from `npc(seed, overrides)`.
+- `me` was shaped to match `src/lib/assets/owskar-portrait.jpg`; `me-lite` is the same person with
+  fewer triangles, for distant shots.
+- The skin and clothes are painted textures — the photo itself is not used on the model.
 
 ### Where the 3D lives
 
 ```
 src/lib/story/world/
-  engine.js      renderer, sun shadows, bloom, tone mapping, scroll → camera, chapter culling, adaptive quality
+  engine.js      renderer, loading, scroll → camera, sun shadows, reflections, adaptive quality
+  pipeline.js    the picture after rendering: bloom, depth of field, anti-aliasing, colour grade
   timeline.js    stitches every chapter's camera shots, colour grade and cuts into one sequence
-  kit.js         construction kit: merged meshes, soft foliage, glow material with a brightness cap
-  character.js   people: sculpted heads, lofted bodies, skinning, poses, looks
-  zones/*.js     one file per chapter: its set, people, lights, camera shots, colour grade, animations
+  sets.js        loads a baked place and gives it its materials (light maps, wet streets, façades, leaves)
+  people.js      loads, dresses and poses the people
+  assets.js      downloads with retries, texture and model cache
+  sky.js clouds.js fog.js flame.js mirror.js kit.js   skies, clouds and water, air, fire, reflections, helpers
+  zones/*.js     one file per chapter: its place, people, lights, camera shots, colour grade, animations
+static/story/
+  sets/          the places, with their light already baked in
+  people/ tex/ sky/   people, surface textures, skies
 src/lib/components/story/   the HTML layer: panels, HUD, journey map, project shelf, loader
 ```
 
 Camera shots are listed at the top of each zone file as `{ u, pos, look, fov }`, where `u` is story
 position in screens of scroll. Hard cuts between chapters are hidden under colour flashes. Each
-chapter's lighting is its `atmosphere` (sky, fog, sun, ambient, bloom, exposure, rim light).
+chapter's lighting is its `atmosphere` (sky, fog, sun, bloom, exposure, rim light).
 
 ### Light, performance & accessibility
 
-- One sun with real shadows follows the camera's subject; two movable warm lights light interiors
-  (the workshop bulbs, the order desk, the office, the candle in my hands).
-- Glowing things (signs, bulbs, neon, screens) share a glow material whose brightness is capped
-  softly above white, and tone mapping is Khronos PBR Neutral — colours stay true, nothing blows out.
-- Bloom runs at half resolution; MSAA is off. If frames drop, quality steps down on its own
-  (shadow-map size, then resolution, then bloom).
-- Chapters far from the camera are hidden; all shaders compile up front, behind the candle loader.
+- Bounced light and lamps were path-traced in Blender (Cycles) and stored with each place; the sun,
+  its shadows and two movable warm lights are live.
+- The places were modelled by scripts that are **not part of this repository**. Camera, text, people,
+  colours and animation can all be changed here; changing the shape of a place needs a 3D tool.
+- The opening scene is about 4 MB. Desktops then fetch the other chapters in the background (about
+  23 MB for everything); phones and data-saver visitors fetch one chapter ahead.
+- If a download fails it is retried; the story waits at the chapter's door instead of breaking.
+- If frames drop, quality steps down on its own (anti-aliasing, reflections, resolution, shadows, bloom).
 - `prefers-reduced-motion`: the camera cuts between stops with a fade instead of flying.
 - No WebGL: the story renders as a readable, colour-coded page. There's a skip link back to `/`.
 - The 3D modules are marked `// @ts-nocheck` (imperative WebGL code, verified by rendering);
   the Svelte components and `content.js` are type-checked.
+
+### Credits
+
+People are based on [MakeHuman / MPFB](https://static.makehumancommunity.org/) bodies and clothes; surface
+scans, skies and several props come from [Poly Haven](https://polyhaven.com/). Both are CC0 (no
+attribution required).
 
 ## The portfolio (home page)
 

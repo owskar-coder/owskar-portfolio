@@ -28,6 +28,7 @@
 	let curtain = $state(/** @type {string | null} */ (null));
 	let spans = $state(/** @type {{id: string, from: number, to: number}[]} */ ([]));
 	let total = $state(1);
+	let waiting = $state(false);
 	let reduced = false;
 
 	/** @type {any} */ let world = null;
@@ -58,6 +59,7 @@
 		markEl.style.left = `${(s.p * 100).toFixed(3)}%`;
 		if (s.station !== station) station = s.station;
 		if (s.chapter !== chapter) chapter = s.chapter;
+		if (s.waiting !== waiting) waiting = s.waiting;
 	}
 
 	/** keeps a handle on each chapter card so onState can drive it without re-rendering */
@@ -76,12 +78,14 @@
 		const chap = isChapter ? id : (stations.find((s) => s.id === id)?.chapter ?? 'prologue');
 		history.replaceState(null, '', id === 'prologue' ? location.pathname : `#${id}`);
 		if (instant || reduced) {
+			await world.prepare(id).catch(() => {});
 			world.goto(target, true);
 			return;
 		}
 		if (Math.abs(target - curU) > 7.5) {
 			curtain = chap;
-			await wait(650);
+			// the next place finishes loading behind the curtain
+			await Promise.all([wait(650), world.prepare(id).catch(() => {})]);
 			world.goto(target, true);
 			await wait(320);
 			curtain = null;
@@ -129,10 +133,13 @@
 
 		import('#lib/story/world/engine.js')
 			.then(async ({ createWorld }) => {
+				const id = decodeURIComponent(location.hash.slice(1));
+				const start = chapterById[id] || stations.some((s) => s.id === id) ? id : undefined;
 				const w = await createWorld({
 					canvas,
 					track,
 					sides,
+					start,
 					reduced,
 					onState,
 					onProgress: (/** @type {number} */ k) => (progress = k)
@@ -141,8 +148,7 @@
 				world = w;
 				spans = w.chapters;
 				total = w.total;
-				const id = decodeURIComponent(location.hash.slice(1));
-				if (id && (chapterById[id] || stations.some((s) => s.id === id))) jump(id, true);
+				if (start) jump(start, true);
 				else w.goto(0, true);
 				ready = true;
 				// dev-only handle for automated screenshots
@@ -224,6 +230,10 @@
 			</button>
 		</nav>
 	</header>
+
+	{#if waiting && revealed && !curtain}
+		<p class="loading" role="status" transition:fade={{ duration: 250 }}>Lighting the next place…</p>
+	{/if}
 
 	<div class="cards" aria-hidden="true">
 		{#each chapters.slice(1) as c (c.id)}
@@ -364,7 +374,7 @@
 		inset: 0;
 		z-index: 1;
 		pointer-events: none;
-		background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.38));
+		background: radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(0, 0, 0, 0.2));
 	}
 	.flash {
 		position: fixed;
@@ -536,6 +546,21 @@
 		margin: 0;
 		font: 500 1rem var(--body);
 		opacity: 0.85;
+	}
+
+	.loading {
+		position: fixed;
+		left: 50%;
+		top: 50%;
+		translate: -50% -50%;
+		z-index: 30;
+		margin: 0;
+		padding: 0.7rem 1.2rem;
+		border-radius: 999px;
+		font: 500 0.85rem var(--mono);
+		color: #f4efe7;
+		background: rgba(12, 11, 16, 0.72);
+		border: 1px solid var(--accent);
 	}
 
 	.hint {

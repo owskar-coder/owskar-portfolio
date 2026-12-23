@@ -614,6 +614,14 @@
 		.hero {
 			max-height: 56svh;
 		}
+		/* the stage is bright here: darken it behind the words */
+		.hero::before {
+			content: '';
+			position: absolute;
+			inset: -3rem -0.7rem -3.4rem;
+			z-index: -1;
+			background: linear-gradient(transparent, rgba(8, 5, 6, 0.78) 28%, rgba(8, 5, 6, 0.88));
+		}
 		.hero .pin {
 			padding: 0 0.2rem;
 		}

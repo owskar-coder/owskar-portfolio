@@ -22,18 +22,35 @@ export const DEFAULT_ATMOS = {
 	stars: 0,
 	bloom: 0.8,
 	exposure: 1,
-	rim: 0.25 // soft rim light on people, from the sky colour
+	rim: 0.25, // soft rim light on people, from the sky colour
+	env: 1, // how strongly the captured surroundings light people and movable things
+	dof: 0, // blur behind the subject
+	contrast: 1,
+	sat: 1,
+	vignette: 0.32,
+	lift: '#000000', // tint of the shadows
+	gain: '#ffffff', // tint of the highlights
+	fogSun: 0, // haze lit by the sun
+	shadowFar: 40, // metres of live shadows in front of the camera
+	sky: null, // photographic sky, see sky.js
+	skyTint: '#ffffff',
+	skyK: 1,
+	skyGain: 1,
+	skyRot: 0
 };
 
-const COLOR_KEYS = /** @type {const} */ (['skyTop', 'skyHorizon', 'skyBottom', 'fog', 'hemiSky', 'hemiGround', 'sun']);
-const NUM_KEYS = /** @type {const} */ (['fogNear', 'fogFar', 'hemi', 'sunI', 'sunGlow', 'stars', 'bloom', 'exposure', 'rim']);
+const COLOR_KEYS = /** @type {const} */ (['skyTop', 'skyHorizon', 'skyBottom', 'fog', 'hemiSky', 'hemiGround', 'sun', 'lift', 'gain', 'skyTint']);
+const NUM_KEYS = /** @type {const} */ (['fogNear', 'fogFar', 'hemi', 'sunI', 'sunGlow', 'stars', 'bloom', 'exposure', 'rim', 'env', 'dof', 'contrast', 'sat', 'vignette', 'fogSun', 'shadowFar', 'skyK', 'skyGain', 'skyRot']);
 
 function prepAtmos(a) {
 	/** @type {any} */
 	const o = { u: a.u };
 	for (const k of COLOR_KEYS) o[k] = new THREE.Color(a[k] ?? DEFAULT_ATMOS[k]);
 	for (const k of NUM_KEYS) o[k] = a[k] ?? DEFAULT_ATMOS[k];
+	o.sky = a.sky ?? DEFAULT_ATMOS.sky;
 	o.sunDir = new THREE.Vector3(...(a.sunDir ?? DEFAULT_ATMOS.sunDir)).normalize();
+	// where the sun stands in the sky picture, when the live light comes from somewhere else (rooms, stages)
+	o.skyDir = new THREE.Vector3(...(a.skyDir ?? a.sunDir ?? DEFAULT_ATMOS.sunDir)).normalize();
 	return o;
 }
 
@@ -58,7 +75,8 @@ export function buildTimeline(zones) {
 		z.end = start + z.span;
 		chapters.push({ id: z.id, from: z.start, to: z.end });
 		for (const s of z.shots) {
-			shots.push({ ...s, u: start + s.u, pos: add3(s.pos, o), look: add3(s.look, o) });
+			const pos = add3(s.pos, o), look = add3(s.look, o);
+			shots.push({ ...s, u: start + s.u, pos, look, dist: pos.distanceTo(look) });
 		}
 		for (const a of z.atmosphere) atmos.push(prepAtmos({ ...a, u: start + a.u }));
 		for (const f of z.flashes ?? []) flashes.push({ ...f, u: start + f.u });
@@ -96,7 +114,7 @@ const smoothstep = (t) => t * t * (3 - 2 * t);
 
 /**
  * Camera at story position u.
- * @returns {{fov:number, roll:number}}
+ * @returns {{fov:number, roll:number, focus:number}}
  */
 export function sampleCamera(tl, u, outPos, outLook) {
 	let run = tl.runs[0];
@@ -114,7 +132,9 @@ export function sampleCamera(tl, u, outPos, outLook) {
 	run.look.getPoint(t, outLook);
 	return {
 		fov: (a.fov ?? 45) + ((b.fov ?? 45) - (a.fov ?? 45)) * f,
-		roll: (a.roll ?? 0) + ((b.roll ?? 0) - (a.roll ?? 0)) * f
+		roll: (a.roll ?? 0) + ((b.roll ?? 0) - (a.roll ?? 0)) * f,
+		// distance to whatever should be sharp; by default the point the camera looks at
+		focus: (a.focus ?? a.dist) + ((b.focus ?? b.dist) - (a.focus ?? a.dist)) * f
 	};
 }
 
@@ -133,7 +153,9 @@ export function sampleAtmos(tl, u, out) {
 	const f = b.u > a.u ? smoothstep(Math.min(1, Math.max(0, (u - a.u) / (b.u - a.u)))) : 0;
 	for (const k of COLOR_KEYS) out[k].lerpColors(a[k], b[k], f);
 	for (const k of NUM_KEYS) out[k] = a[k] + (b[k] - a[k]) * f;
+	out.sky = f < 0.5 ? a.sky : b.sky;
 	out.sunDir.lerpVectors(a.sunDir, b.sunDir, f).normalize();
+	out.skyDir.lerpVectors(a.skyDir, b.skyDir, f).normalize();
 	return out;
 }
 
