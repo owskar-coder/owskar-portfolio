@@ -1,11 +1,12 @@
 <script>
-	// A candle lights while the world builds; when it's ready the dark opens out from the flame.
+	// The story boots like a project: a small terminal builds it, then opens up into the first scene.
 	/** @type {{ progress: number, ready: boolean, onrevealed: () => void }} */
 	let { progress, ready, onrevealed } = $props();
 	let minDone = $state(false);
 	let gone = $state(false);
 	const pct = $derived(Math.round(Math.min(1, progress) * 100));
 	const open = $derived(ready && minDone);
+	const steps = ['study', 'work', 'clients', 'launch'];
 
 	$effect(() => {
 		const t = setTimeout(() => (minDone = true), 1300);
@@ -23,14 +24,17 @@
 
 {#if !gone}
 	<div class="loader" class:open aria-hidden={open} role="status" aria-live="polite">
-		<div class="candle" aria-hidden="true">
-			<span class="glow"></span>
-			<span class="flame"></span>
-			<span class="wick"></span>
-			<span class="wax"></span>
+		<div class="term" aria-hidden="true">
+			<div class="top"><i></i><i></i><i></i><span>story — build</span></div>
+			<p><b>$</b> npm run story</p>
+			{#each steps as s, i (s)}
+				<p class="row" class:done={pct >= (i + 1) * 23} class:now={pct >= i * 23 && pct < (i + 1) * 23}>
+					<b>{pct >= (i + 1) * 23 ? '✓' : '·'}</b> {s}
+				</p>
+			{/each}
+			<div class="track"><span style="transform: scaleX({pct / 100})"></span></div>
+			<p class="n">{open ? 'ready' : 'building'} <em>{String(pct).padStart(3, ' ')}%</em><span class="caret"></span></p>
 		</div>
-		<p class="t">Lighting the way</p>
-		<p class="n">{String(pct).padStart(3, '0')}%</p>
 		<span class="sr-only">Loading the story, {pct} percent</span>
 	</div>
 {/if}
@@ -66,80 +70,94 @@
 			opacity: 0;
 		}
 	}
-	.candle {
-		position: relative;
-		width: 60px;
-		height: 150px;
+	.term {
+		width: min(340px, 84vw);
+		padding: 0 1.2rem 1.1rem;
+		border-radius: 14px;
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		background: #0c1120;
+		box-shadow: 0 30px 90px -20px rgba(79, 224, 200, 0.28);
+		font: 500 0.86rem/1.9 var(--mono);
+		color: #aeb9d2;
 	}
-	.wax {
-		position: absolute;
-		left: 18px;
-		bottom: 0;
-		width: 24px;
-		height: 84px;
-		border-radius: 4px 4px 3px 3px;
-		background: linear-gradient(#f4efe6 0 16%, #4d8ff2 16% 84%, #f4efe6 84%);
-		box-shadow: inset -6px 0 10px rgba(0, 0, 0, 0.25);
+	.top {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin: 0 -1.2rem 0.8rem;
+		padding: 0.6rem 0.9rem;
+		border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+		font-size: 0.74rem;
+		line-height: 1;
 	}
-	.wick {
-		position: absolute;
-		left: 29px;
-		bottom: 84px;
-		width: 2px;
+	.top i {
+		width: 10px;
 		height: 10px;
-		background: #2a1d14;
-	}
-	.flame {
-		position: absolute;
-		left: 21px;
-		bottom: 90px;
-		width: 18px;
-		height: 40px;
-		border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
-		background: radial-gradient(circle at 50% 78%, #fff 0 18%, #ffd27a 34%, #ff8a2a 62%, rgba(255, 80, 20, 0) 74%);
-		transform-origin: 50% 100%;
-		animation: flicker 0.18s infinite alternate;
-		filter: blur(0.4px);
-	}
-	.glow {
-		position: absolute;
-		left: -60px;
-		bottom: 40px;
-		width: 180px;
-		height: 180px;
 		border-radius: 50%;
-		background: radial-gradient(circle, rgba(255, 170, 90, 0.35), transparent 65%);
-		animation: breathe 2.4s ease-in-out infinite;
+		background: #ff5f57;
 	}
-	@keyframes flicker {
-		from {
-			transform: scale(1, 1) skewX(-2deg);
-		}
-		to {
-			transform: scale(0.94, 1.06) skewX(2deg);
-		}
+	.top i:nth-child(2) {
+		background: #febc2e;
 	}
-	@keyframes breathe {
-		50% {
-			transform: scale(1.12);
-			opacity: 0.8;
-		}
+	.top i:nth-child(3) {
+		background: #28c840;
 	}
-	.t {
-		margin: 1.6rem 0 0.3rem;
-		font: italic 400 1.5rem var(--display);
-		letter-spacing: -0.01em;
+	.top span {
+		margin-left: 0.5rem;
 	}
-	.n {
+	.term p {
 		margin: 0;
-		font: 500 0.74rem var(--mono);
-		letter-spacing: 0.2em;
-		color: #8f8b84;
+	}
+	.term b {
+		display: inline-block;
+		width: 1.2em;
+		color: #4fe0c8;
+	}
+	.row {
+		opacity: 0.45;
+		transition: opacity 0.3s;
+	}
+	.row.done,
+	.row.now {
+		opacity: 1;
+		color: #f1f5fb;
+	}
+	.track {
+		height: 4px;
+		margin: 0.8rem 0 0.5rem;
+		border-radius: 4px;
+		overflow: hidden;
+		background: rgba(255, 255, 255, 0.1);
+	}
+	.track span {
+		display: block;
+		height: 100%;
+		background: linear-gradient(90deg, #5b9bff, #4fe0c8);
+		transform-origin: left;
+		transition: transform 0.25s;
+	}
+	.n em {
+		font-style: normal;
+		color: #4fe0c8;
+		white-space: pre;
 		font-variant-numeric: tabular-nums;
 	}
+	.caret {
+		display: inline-block;
+		width: 0.55em;
+		height: 1.1em;
+		margin-left: 0.5em;
+		vertical-align: -0.2em;
+		background: #4fe0c8;
+		animation: blink 1s steps(1) infinite;
+	}
+	@keyframes blink {
+		55% {
+			opacity: 0;
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
-		.flame,
-		.glow {
+		.caret {
 			animation: none;
 		}
 	}

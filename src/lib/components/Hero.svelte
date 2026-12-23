@@ -261,10 +261,10 @@
 				<a class="btn" href="#contact">Get in touch</a>
 			</div>
 			<a class="story-link" href="/story/">
-				<span class="orb" aria-hidden="true"></span>
+				<img class="door" src="/story/doors/thumb.webp" alt="" width="240" height="160" />
 				<span class="sl-text">
 					<b>Story mode</b>
-					<span>Walk through my life in 3D — candles, code, students, contests</span>
+					<span>Walk through my life in 3D — study, work, clients, contests, launch</span>
 				</span>
 				<span class="arrow" aria-hidden="true">→</span>
 			</a>
@@ -375,20 +375,16 @@
 		transform: translateY(-2px);
 		border-color: var(--ember);
 	}
-	.orb {
+	.door {
 		flex: none;
-		width: 38px;
-		height: 38px;
-		border-radius: 50%;
-		background: radial-gradient(circle at 50% 68%, #fff 0 9%, #ffd27a 22%, #ff8a2a 46%, #ff6a3d22 70%, transparent 72%);
-		box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ember) 50%, transparent);
-		animation: breathe 2.4s ease-in-out infinite;
+		width: 96px;
+		height: 64px;
+		object-fit: cover;
+		border-radius: 11px;
+		transition: scale 0.5s var(--ease);
 	}
-	@keyframes breathe {
-		50% {
-			filter: brightness(1.25);
-			transform: scale(1.06);
-		}
+	.story-link:hover .door {
+		scale: 1.05;
 	}
 	.sl-text {
 		display: grid;

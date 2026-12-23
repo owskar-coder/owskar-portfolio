@@ -89,8 +89,8 @@ export function reveal(node, delay = 0) {
 	node.classList.add('rv');
 	node.style.transitionDelay = `${delay}ms`;
 	const io = new IntersectionObserver(
-		([e]) => {
-			if (e.isIntersecting) {
+		(entries) => {
+			if (entries.some((e) => e.isIntersecting)) {
 				node.classList.add('in');
 				io.disconnect();
 			}

@@ -13,7 +13,11 @@ export default defineConfig({
 			adapter: adapter(),
 			appDir: 'app',
 			// resume.pdf lives in /static — don't fail the build before you've added it
-			prerender: { handleHttpError: ({ path, message }) => { if (path.endsWith('.pdf')) return console.warn(message); throw new Error(message); } }
+			prerender: {
+				handleHttpError: ({ path, message }) => { if (path.endsWith('.pdf')) return console.warn(message); throw new Error(message); },
+				// /story/#candles and friends are read by the story itself, not by element ids
+				handleMissingId: ({ path, message }) => { if (path.startsWith('/story')) return; throw new Error(message); }
+			}
 		})
 	]
 });

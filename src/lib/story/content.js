@@ -11,14 +11,14 @@ import { me, experience, achievements, about } from '#lib/data.js';
  * readable text accent on that chapter's panel tone.
  */
 export const chapters = [
-	{ id: 'prologue', n: '00', title: 'Prologue', sub: 'Hello', place: 'Story mode', accent: '#ffb35c', ink: '#ffc98a', tone: 'dark' },
+	{ id: 'prologue', n: '00', title: 'Prologue', sub: 'Hello', place: 'Story mode', accent: '#6fc3ff', ink: '#a6daff', tone: 'dark' },
 	{ id: 'candles', n: '01', title: 'The Family Flame', sub: 'Owskar Candles', place: 'Peth Vadgaon, Kolhapur', accent: '#ffb14e', ink: '#ffc477', tone: 'dark' },
 	{ id: 'engineer', n: '02', title: 'The Day Job', sub: 'Software Engineer', place: 'Pune', accent: '#5b9bff', ink: '#8dbaff', tone: 'dark' },
 	{ id: 'freelance', n: '03', title: 'After Hours', sub: 'Freelance builds', place: 'Anywhere', accent: '#ff62b4', ink: '#ff9bd0', tone: 'dark' },
-	{ id: 'mentor', n: '04', title: 'Passing the Flame', sub: 'Mentoring students', place: 'Campus', accent: '#e0a400', ink: '#7a5200', tone: 'light' },
+	{ id: 'mentor', n: '04', title: 'Passing It On', sub: 'Mentoring students', place: 'Campus', accent: '#e0a400', ink: '#7a5200', tone: 'light' },
 	{ id: 'arena', n: '05', title: 'The Arena', sub: 'Competitive coding', place: 'Online judges', accent: '#ff3d5e', ink: '#ff8196', tone: 'dark' },
 	{ id: 'opensource', n: '06', title: 'In the Open', sub: 'Open source', place: 'GitHub', accent: '#2da44e', ink: '#1a7f37', tone: 'light' },
-	{ id: 'epilogue', n: '07', title: 'The Next Chapter', sub: "Let's talk", place: 'Your inbox', accent: '#ff9a5c', ink: '#ffc08a', tone: 'dark' }
+	{ id: 'epilogue', n: '07', title: 'The Next Chapter', sub: "Let's talk", place: 'Your inbox', accent: '#4fe0c8', ink: '#8ff0de', tone: 'dark' }
 ];
 
 /**
@@ -41,8 +41,8 @@ export const stations = [
 		kicker: 'Story mode · six chapters, one life',
 		title: me.name,
 		body: [
-			'A family candle business. A full-time software job. Freelance builds, students to mentor, contests to win and code to give away.',
-			'This is all of it — scroll to walk through it, or jump to any chapter.'
+			'I study, build and ship software — most nights, right here. Around it: a family business, a full-time engineering job, freelance clients, students, contests and open source.',
+			'This is all of it — scroll to step into the screen, or jump to any chapter.'
 		]
 	},
 
@@ -118,14 +118,14 @@ export const stations = [
 		chips: experience.stack
 	},
 	{
-		id: 'engineer-pipeline',
+		id: 'engineer-live',
 		chapter: 'engineer',
 		side: 'left',
-		kicker: 'Live pipeline',
-		title: 'From a row change to <em>a live chart.</em>',
+		kicker: 'Live monitoring',
+		title: 'From a classroom to <em>a live chart.</em>',
 		body: [
-			'I built a real-time change-data-capture pipeline: PostgreSQL → Debezium → Kafka → ClickHouse, feeding live SvelteKit dashboards for NIPUN Live Monitoring.',
-			'A teacher marks attendance; moments later it shows up on an administrator’s dashboard.'
+			'I build the real-time side of NIPUN Live Monitoring: a teacher marks attendance, and moments later it shows up on an administrator’s dashboard.',
+			'Behind it is a streaming data pipeline I built. In front of it: one clear screen that people can act on.'
 		]
 	},
 	{
@@ -150,7 +150,7 @@ export const stations = [
 		title: 'Software, <em>made to order.</em>',
 		body: [
 			'After hours I build and sell custom software for clients — dashboards, internal tools, MVPs, mobile apps and data pipelines.',
-			'Same rule as the candle business: quote it clearly, deliver it when I said I would.'
+			'We plan the goals on one board, everyone knows their target, and you see progress on every call. I quote it clearly and deliver when I said I would.'
 		]
 	},
 	{
@@ -178,7 +178,7 @@ export const stations = [
 		chapter: 'mentor',
 		side: 'left',
 		kicker: 'Chapter 04 · Mentoring',
-		title: 'Passing <em>the flame on.</em>',
+		title: 'Passing <em>it on.</em>',
 		body: [
 			'Part-time, I mentor junior students: helping them choose, plan and build their final-year projects, and guiding them toward their first job.',
 			'The final-year project is the bridge between a degree and a career — I help students cross it.'
@@ -258,8 +258,8 @@ export const stations = [
 		side: 'left',
 		kind: 'contact',
 		kicker: 'Epilogue · The next chapter',
-		title: "Let's write <em>the next one.</em>",
-		body: [`${me.status}. I usually reply within a couple of days.`]
+		title: "Let's build <em>your product.</em>",
+		body: [`Bring the idea; I'll bring the plan, the code and the launch. ${me.status}. I usually reply within a couple of days.`]
 	}
 ];
 

@@ -451,6 +451,17 @@
 		padding: 0;
 		overflow: visible;
 	}
+	.panel.on.hero .pin {
+		clip-path: none;
+	}
+	/* a soft shade, so the words stay clear of the lamp behind them */
+	.hero::before {
+		content: '';
+		position: absolute;
+		inset: -12rem -9rem -12rem -9rem;
+		z-index: -1;
+		background: radial-gradient(closest-side, rgba(4, 6, 14, 0.86) 35%, transparent);
+	}
 	.hero .body {
 		max-width: 44ch;
 		font-size: 1.04rem;

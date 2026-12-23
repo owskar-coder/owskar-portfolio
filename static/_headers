@@ -19,3 +19,5 @@
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /story/sky/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/story/doors/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

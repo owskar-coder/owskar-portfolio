@@ -1,6 +1,6 @@
 // @ts-nocheck — imperative WebGL scene code: verified by rendering, not by the type checker
 // 02 · The Day Job — Software Engineer, Pune. Out of the tunnel into the city after rain:
-// the change-data-capture pipeline as a glass sculpture on a plaza, then up to the office at night.
+// on a plaza I show the live map of schools and the dashboard it feeds, then up to the office at night.
 
 import * as THREE from 'three';
 import { canvasTexture, liveCanvas, card, FONTS, rr, ease, clamp, rng } from '../kit.js';
@@ -31,13 +31,13 @@ export default {
 	probes: [
 		{ u: 0, at: [0, 2.2, 40] },
 		{ u: 0.55, at: [1, 3.2, -22] },
-		{ u: 2.6, at: [17, 2.4, -36] },
+		{ u: 2.6, at: [14, 2.4, -34] },
 		{ u: 4.3, at: [-18.4, 13.9, -83.4] },
 		{ u: 5.75, at: [-6, 40, -74] }
 	],
 	stations: {
 		'engineer-intro': [1.3, 2.3],
-		'engineer-pipeline': [2.9, 3.9],
+		'engineer-live': [2.9, 3.9],
 		'engineer-desk': [4.5, 5.5]
 	},
 	shots: [
@@ -45,8 +45,8 @@ export default {
 		{ u: 0.9, pos: [0.5, 3.6, -4], look: [-2, 6.5, -40], fov: 50 },
 		{ u: 1.3, pos: [4, 6.2, -16], look: [-13, 11, -80], fov: 46 },
 		{ u: 2.3, pos: [3.4, 6.0, -18.6], look: [-13, 11, -82], fov: 46 },
-		{ u: 2.9, pos: [3, 4.2, -20], look: [21, 2.6, -41.5], fov: 42, focus: 26 },
-		{ u: 3.9, pos: [4, 4.0, -21.2], look: [21.4, 2.6, -42], fov: 42, focus: 25 },
+		{ u: 2.9, pos: [9.2, 2.3, -26.4], look: [17.4, 2.75, -38.2], fov: 44, focus: 10 },
+		{ u: 3.9, pos: [9.8, 2.2, -27.2], look: [17.6, 2.75, -38.4], fov: 44, focus: 9 },
 		{ u: 4.2, pos: [-0.5, 10.5, -52], look: [-16, 13.6, -82], fov: 46 },
 		{ u: 4.38, pos: [-11.6, 13.9, -79.6], look: [-19.2, 13.2, -85.0], fov: 42 },
 		{ u: 4.5, pos: [-16.3, 13.75, -82.0], look: [-20.2, 13.2, -85.4], fov: 33, focus: 4.8 },
@@ -72,7 +72,7 @@ export default {
 	async build(ctx) {
 		const { uTime } = ctx;
 		const [city, office, traffic] = await Promise.all([
-			ctx.loadSet('city', { props: true, sun: false }),
+			ctx.loadSet('plaza', { props: true, sun: false }),
 			ctx.loadSet('office', { props: true, sun: false }),
 			ctx.loadSet('traffic', { lm: false, sun: false }),
 			ctx.people('me', 'dev-a', 'dev-b')
@@ -133,38 +133,18 @@ export default {
 		far.userData.noProbe = true;
 		group.add(far);
 
-		// ── the pipeline comes alive ──
-		const curves = X.pipes.map((p) => new THREE.CatmullRomCurve3(p.map((q) => new THREE.Vector3(...q))));
-		const PER = 11, packets = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.055, 0.12, 3, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), curves.length * PER);
-		const TONES = ['#6fb4ff', '#b08bff', '#ffa652', '#ffe066'].map((c) => new THREE.Color(c).multiplyScalar(7));
-		for (let i = 0; i < packets.count; i++) packets.setColorAt(i, TONES[Math.floor(i / PER)]);
-		packets.frustumCulled = false;
-		group.add(packets);
-		// Kafka: segments of three ordered logs roll forward
-		const kafka = new THREE.Group(), N = 8, segs = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.235, 0.235, 0.3, 20).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), 3 * N);
-		const LOG = ['#ff9f43', '#58c8ff', '#b08bff'].map((c) => new THREE.Color(c));
-		for (let i = 0; i < 3 * N; i++) segs.setColorAt(i, LOG[Math.floor(i / N)].clone().multiplyScalar(i % 3 ? 1.5 : 3));
-		kafka.position.set(...X.kafka.at);
-		kafka.rotation.y = X.kafka.ry;
-		segs.frustumCulled = false;
-		kafka.add(segs);
-		// ClickHouse: columns fill and empty
-		const click = new THREE.Group();
-		click.position.set(...X.click.at);
-		click.rotation.y = X.click.ry;
-		const cols = X.click.x.map((x, i) => {
-			const m = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1, 0.36).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(i % 2 ? '#ffc21f' : '#ffe27a').multiplyScalar(1.7) }));
-			m.position.x = x;
-			click.add(m);
-			return m;
-		});
-		group.add(kafka, click);
+		// ── the live map: every school a glowing column, and what they send to the dashboard ──
+		const holo = schoolMap(X.holo, X.screen, uTime);
+		group.add(holo.group);
+		const host = ctx.person('me', { pose: 'teach' });
+		host.root.position.set(...X.me);
+		host.root.rotation.y = X.holo.ry + 0.1;
+		group.add(host.root);
 		const dash = liveCanvas(1024, 576);
 		const wall = card(dash.tex, X.screen.w, X.screen.h, { transparent: false, glow: 1.5 });
 		wall.position.set(...X.screen.at);
 		wall.rotation.y = X.screen.ry;
 		group.add(wall);
-		const iris = city.objects.iris;
 
 		// ── the office ──
 		const code = canvasTexture(1024, 576, drawCode), mono = canvasTexture(512, 294, drawTerminal);
@@ -192,7 +172,6 @@ export default {
 		const me = sit('me', 2.1, -0.1, Math.PI / 2);
 		const team = [sit('dev-b', -3.91, 0.65, -Math.PI / 2), sit('dev-a', -5.89, -1.3, Math.PI / 2)];
 
-		const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v = new THREE.Vector3(), d = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
 		const warm = new THREE.Color('#ffb875'), cool = new THREE.Color('#9fc4ff');
 		let drawn = -1;
 		return {
@@ -204,13 +183,23 @@ export default {
 				exit.visible = u < 0.35;
 				room.visible = u > 0.3 && u < 6.6;
 				air.visible = u > 0.2;
-				packets.visible = kafka.visible = click.visible = plaza && u > 0.3;
+				holo.group.visible = host.root.visible = plaza && u > 1.2;
+				if (host.root.visible) {
+					host.lookAt(f.camera.position);
+					host.update(f.dt);
+					holo.update(t, ease(u, 2.2, 3.1));
+				}
 				me.root.visible = inside;
 				for (const p of team) p.root.visible = inside;
 				if (inside) {
 					me.lookAt(f.camera.position);
 					me.update(f.dt);
 					for (const p of team) p.update(f.dt);
+				}
+				if (f.lights && u > 1.6 && u < 4.05) {
+					const [a, b] = f.lights;
+					point(a, group, cool, X.me[0] - 1.3, 1.8, X.me[2] + 0.7, 5, 4.5); // the map on my face
+					point(b, group, warm, X.me[0] - 0.6, 3.0, X.me[2] + 2.4, 7, 14); // a street lamp behind the camera
 				}
 				if (f.lights && u > 4.1 && u < 6) {
 					const [a, b] = f.lights, k = ease(u, 4.1, 4.4) * (1 - ease(u, 5.6, 6));
@@ -224,21 +213,6 @@ export default {
 					c.o.visible = u < 4.4 || u > 5.7;
 				}
 				train.position.x = -270 + ((t * 17 + 150) % 520);
-				if (iris) iris.rotation.set(0, iris.rotation.y, t * 0.5, 'YXZ');
-				if (packets.visible) {
-					let i = 0;
-					for (const c of curves)
-						for (let k = 0; k < PER; k++) {
-							const s = (t * 0.16 + k / PER) % 1;
-							c.getPoint(s, v);
-							c.getTangent(s, d);
-							packets.setMatrixAt(i++, m4.compose(v, q4.setFromUnitVectors(up, d), one));
-						}
-					packets.instanceMatrix.needsUpdate = true;
-					for (let p = 0; p < 3; p++) for (let k = 0; k < N; k++) segs.setMatrixAt(p * N + k, m4.makeTranslation((((t * (0.1 + p * 0.035) + k / N) % 1) - 0.5) * 2.75, X.kafka.y[p], 0));
-					segs.instanceMatrix.needsUpdate = true;
-					cols.forEach((m, j) => (m.scale.y = X.click.h * (0.3 + 0.62 * (0.5 + 0.5 * Math.sin(t * 0.9 + j * 1.25) * Math.cos(t * 0.31 + j)))));
-				}
 				if (t - drawn > 0.09 && u > 0.4 && u < 6) {
 					drawn = t;
 					drawDash(dash.g, dash.w, dash.h, t);
@@ -288,24 +262,24 @@ function drawCode(g, w, h) {
 	});
 	g.fillStyle = '#8aa2d6';
 	g.font = `500 23px ${FONTS.mono}`;
-	g.fillText('cdc/consumer.js', 140, 34);
+	g.fillText('dashboard/Attendance.svelte', 140, 34);
 	const K = '#c792ea', T = '#e6edf3', S = '#c3e88d', F = '#82aaff', C = '#5d6c94';
 	const lines = [
-		[[K, 'import'], [T, ' { Kafka } '], [K, 'from'], [S, " 'kafkajs'"]],
-		[[K, 'import'], [T, ' { createClient } '], [K, 'from'], [S, " '@clickhouse/client'"]],
+		[[T, '<'], [K, 'script'], [T, '>']],
+		[[K, '  import'], [T, ' Chart '], [K, 'from'], [S, " '$lib/Chart.svelte'"]],
+		[[K, '  let'], [T, ' { school } = '], [F, '$props'], [T, '()']],
+		[[K, '  let'], [T, ' rows = '], [F, '$state'], [T, '([])']],
 		[],
-		[[C, '// every row change, in order']],
-		[[K, 'const'], [F, ' consumer'], [T, ' = kafka.consumer({ groupId: '], [S, "'nipun-live'"], [T, ' })']],
-		[[K, 'await'], [T, ' consumer.subscribe({ topic: '], [S, "'pg.attendance'"], [T, ' })']],
-		[],
-		[[K, 'await'], [T, ' consumer.run({']],
-		[[T, '  eachBatch: '], [K, 'async'], [T, ' ({ batch }) => {']],
-		[[T, '    '], [K, 'const'], [T, ' rows = batch.messages.map(toRow)']],
-		[[T, '    '], [K, 'await'], [T, ' clickhouse.insert({']],
-		[[T, '      table: '], [S, "'attendance'"], [T, ', values: rows']],
+		[[C, '  // new marks arrive as teachers save them']],
+		[[F, '  $effect'], [T, '(() => {']],
+		[[K, '    const'], [T, ' live = '], [F, 'subscribe'], [T, '(school.id, (row) => {']],
+		[[T, '      rows = ['], [K, '...'], [T, 'rows, row].'], [F, 'slice'], [T, '(-60)']],
 		[[T, '    })']],
-		[[T, '  }']],
-		[[T, '})']]
+		[[K, '    return'], [T, ' () => live.'], [F, 'close'], [T, '()']],
+		[[T, '  })']],
+		[[T, '</'], [K, 'script'], [T, '>']],
+		[],
+		[[T, '<'], [F, 'Chart'], [T, ' {rows} title='], [S, '"Present today"'], [T, ' />']]
 	];
 	lines.forEach((parts, i) => {
 		let x = 66;
@@ -386,4 +360,83 @@ function drawDash(g, w, h, t) {
 	g.lineTo(650, 526);
 	g.fillStyle = 'rgba(255, 210, 63, 0.13)';
 	g.fill();
+}
+
+/** a hologram on the round table: hexagons for schools, height = who is in class right now */
+function schoolMap({ at, ry, r }, screen, uTime) {
+	const group = new THREE.Group(), table = new THREE.Group(), R = rng(17), cells = [];
+	table.position.set(...at);
+	table.rotation.y = ry;
+	group.add(table);
+	const s = 0.17;
+	for (let q = -14; q <= 14; q++)
+		for (let p = -14; p <= 14; p++) {
+			const x = s * 1.76 * (q + p / 2), z = s * 1.53 * p, d = Math.hypot(x, z);
+			// the outline of a district, not a disc
+			if (d > r * (0.8 + 0.13 * Math.sin(Math.atan2(z, x) * 3 + 1) + 0.07 * Math.sin(Math.atan2(z, x) * 7))) continue;
+			const n = 0.5 + 0.5 * Math.sin(x * 1.9 + 1) * Math.cos(z * 1.6 - x);
+			cells.push({ x, z, h: 0.1 + 0.95 * n * n + R() * 0.16, ph: R() * 6.28, late: R() < 0.05, d });
+		}
+	const mat = new THREE.ShaderMaterial({
+		transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime },
+		vertexShader: 'varying float vY; varying vec3 vC, vN, vV; void main() { vY = position.y; vC = instanceColor; vec4 w = modelViewMatrix * instanceMatrix * vec4( position, 1.0 ); vN = normalize( normalMatrix * normal ); vV = normalize( - w.xyz ); gl_Position = projectionMatrix * w; }',
+		fragmentShader: 'varying float vY; varying vec3 vC, vN, vV; void main() { float rim = pow( 1.0 - abs( dot( normalize( vN ), normalize( vV ) ) ), 1.5 ); float top = smoothstep( 0.93, 1.0, vY ); gl_FragColor = vec4( vC * ( 0.05 + 0.3 * vY * vY + 0.16 * rim + top * 0.75 ), 1.0 ); }'
+	});
+	const cols = new THREE.InstancedMesh(new THREE.CylinderGeometry(s * 0.86, s * 0.86, 1, 6).translate(0, 0.5, 0), mat, cells.length);
+	const lo = new THREE.Color('#1c5cff'), hi = new THREE.Color('#4ff0d8'), amber = new THREE.Color('#ff8a3c'), c = new THREE.Color(), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), k3 = new THREE.Vector3();
+	for (let i = 0; i < cells.length; i++) cols.setColorAt(i, lo);
+	cols.frustumCulled = false;
+	table.add(cols);
+	// a scan line sweeps the district
+	const ring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#7fe8ff').multiplyScalar(2.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+	table.add(ring);
+	const glow = halo('#3f9cff', 9, 0.07);
+	glow.position.y = 0.8;
+	table.add(glow);
+
+	// marks fly from the tallest schools to the dashboard
+	const from = cells.filter((x) => x.h > 0.6 && !x.late).sort((a, b) => a.ph - b.ph).slice(0, 11), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+	const right = new THREE.Vector3(Math.cos(screen.ry), 0, -Math.sin(screen.ry)), curves = from.map((a, i) => {
+		const A = new THREE.Vector3(a.x, a.h, a.z).applyAxisAngle(up, ry).add(new THREE.Vector3(...at)), B = new THREE.Vector3(...screen.at).addScaledVector(right, (i / 10 - 0.5) * screen.w * 0.8);
+		B.y += Math.sin(i * 2.3) * 1.6;
+		const M = A.clone().lerp(B, 0.45);
+		M.y = Math.max(A.y, B.y) + 1.1 + (i % 3) * 0.4;
+		return new THREE.QuadraticBezierCurve3(A, M, B);
+	});
+	for (const cv of curves) {
+		const line = new THREE.Mesh(new THREE.TubeGeometry(cv, 40, 0.011, 5), new THREE.MeshBasicMaterial({ color: '#3fa8ff', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+		group.add(line);
+	}
+	const PER = 4, dots = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.036, 0.16, 3, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color('#9ff4ff').multiplyScalar(3.5) }), curves.length * PER);
+	dots.frustumCulled = false;
+	group.add(dots);
+	group.traverse((o) => (o.userData.noProbe = true));
+	return {
+		group,
+		update(t, grow) {
+			const sweep = (t * 0.55) % 1.35;
+			ring.scale.setScalar(Math.max(0.01, sweep * r));
+			ring.material.opacity = 1 - ease(sweep, 0.75, 1.05);
+			cells.forEach((a, i) => {
+				const hit = Math.exp(-(((a.d / r - sweep) / 0.07) ** 2)), k = ease(grow * 1.5 - (a.d / r) * 0.5, 0, 1);
+				const h = (a.h * (0.86 + 0.14 * Math.sin(t * 0.9 + a.ph)) + hit * 0.1) * k + 0.012;
+				cols.setMatrixAt(i, m.compose(p.set(a.x, 0, a.z), q, k3.set(1, h, 1)));
+				c.copy(lo).lerp(hi, clamp(a.h * 1.1));
+				if (a.late) c.lerp(amber, 0.75 + 0.25 * Math.sin(t * 3 + a.ph));
+				cols.setColorAt(i, c.multiplyScalar(0.75 + hit * 1.4));
+			});
+			cols.instanceMatrix.needsUpdate = cols.instanceColor.needsUpdate = true;
+			let n = 0;
+			curves.forEach((cv, j) => {
+				for (let k = 0; k < PER; k++) {
+					const x = (t * (0.2 + (j % 3) * 0.03) + k / PER + j * 0.13) % 1;
+					cv.getPoint(x, p);
+					cv.getTangent(x, d);
+					dots.setMatrixAt(n++, m.compose(p, q.setFromUnitVectors(up, d), one));
+				}
+			});
+			q.identity();
+			dots.instanceMatrix.needsUpdate = true;
+		}
+	};
 }

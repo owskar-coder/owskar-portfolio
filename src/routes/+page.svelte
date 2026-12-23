@@ -4,6 +4,7 @@
 	import Hero from '#lib/components/Hero.svelte';
 	import Portal from '#lib/components/Portal.svelte';
 	import About from '#lib/components/About.svelte';
+	import Doors from '#lib/components/Doors.svelte';
 	import Work from '#lib/components/Work.svelte';
 	import Projects from '#lib/components/Projects.svelte';
 	import Skills from '#lib/components/Skills.svelte';
@@ -55,6 +56,7 @@
 	<Hero />
 	<Portal />
 	<About />
+	<Doors />
 	<Work />
 	<Projects />
 	<Skills />

@@ -330,6 +330,7 @@ async function loadCast(id) {
 }
 
 /** make sure a character is in memory: 'me', 'me-lite', or a cast id */
+const _h = new THREE.Vector3();
 export function loadPerson(id) {
 	if (templates.has(id)) return Promise.resolve(templates.get(id));
 	if (!pending.has(id))
@@ -614,6 +615,11 @@ export class Person {
 	}
 
 	setAccent() {}
+
+	/** a point between the eyes, in the world @param {THREE.Vector3} out */
+	eyesAt(out) {
+		return this.root.getWorldPosition(out).add(_h.set(0, 1.6 * this.root.scale.y, 0));
+	}
 
 	/** @param {THREE.Vector3} worldPos */
 	lookAt(worldPos) {

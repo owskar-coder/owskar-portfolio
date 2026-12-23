@@ -232,7 +232,7 @@
 	</header>
 
 	{#if waiting && revealed && !curtain}
-		<p class="loading" role="status" transition:fade={{ duration: 250 }}>Lighting the next place…</p>
+		<p class="loading" role="status" transition:fade={{ duration: 250 }}>Building the next place…</p>
 	{/if}
 
 	<div class="cards" aria-hidden="true">
@@ -271,7 +271,7 @@
 		<div class="bar" style="--g:{railGrad}">
 			<span class="fill" bind:this={fillEl}></span>
 		</div>
-		<span class="flame" bind:this={markEl} aria-hidden="true"></span>
+		<span class="cursor" bind:this={markEl} aria-hidden="true"></span>
 		<div class="segs">
 			{#each spans as sp (sp.id)}
 				{@const c = chapterById[sp.id]}
@@ -637,22 +637,25 @@
 		transform-origin: left;
 		transform: scaleX(0);
 	}
-	.flame {
+	/* where you are: a text cursor */
+	.cursor {
 		position: absolute;
-		top: 1px;
+		top: 3px;
 		left: 0;
-		width: 12px;
-		height: 18px;
+		width: 9px;
+		height: 20px;
 		translate: -50% 0;
-		border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
-		background: radial-gradient(circle at 50% 75%, #fff 0 20%, #ffd27a 38%, #ff8a2a 66%, transparent 76%);
-		filter: drop-shadow(0 0 6px #ff9a4a);
-		animation: flick 0.2s infinite alternate;
+		border-radius: 2px;
+		background: #fff;
+		box-shadow:
+			0 0 0 2px rgba(8, 7, 12, 0.55),
+			0 0 14px 2px var(--accent);
+		animation: blink 1.1s steps(1) infinite;
 		pointer-events: none;
 	}
-	@keyframes flick {
-		to {
-			transform: scale(0.92, 1.08);
+	@keyframes blink {
+		60% {
+			background: var(--accent);
 		}
 	}
 	.segs {

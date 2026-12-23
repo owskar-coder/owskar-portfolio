@@ -1,6 +1,6 @@
 // @ts-nocheck — imperative WebGL scene code: verified by rendering, not by the type checker
 // 04 · Passing the Flame — mentoring juniors. A class on a sunny campus lawn, a chalkboard that
-// draws a final-year-project roadmap as you scroll, caps in the air.
+// draws a final-year-project roadmap as you scroll, petals drifting over the lawn.
 
 import * as THREE from 'three';
 import { liveCanvas, card, FONTS, rng, ease, TAU } from '../kit.js';
@@ -70,13 +70,19 @@ export default {
 		stick.rotation.x = 0.9;
 		me.handR.add(stick);
 
-		// graduation caps
-		const caps = Array.from({ length: 9 }, (_, i) => {
-			const m = i ? campus.objects.cap.clone() : campus.objects.cap;
-			m.scale.setScalar(1.25);
-			group.add(m);
-			return { m, x: -3.2 + (i % 5) * 1.2 + R() * 0.5, z: -1.8 + Math.floor(i / 5) * 2.0, ph: R(), sp: 0.8 + R() * 0.4 };
+		// petals of the flame trees drift across the lawn
+		const PN = ctx.mobile ? 26 : 60, petals = new THREE.InstancedMesh(new THREE.CircleGeometry(0.034, 6).scale(1, 0.62, 1), new THREE.MeshStandardMaterial({ color: '#ff5a34', roughness: 0.8, side: THREE.DoubleSide }), PN);
+		petals.frustumCulled = false;
+		const drift = Array.from({ length: PN }, (_, i) => {
+			petals.setColorAt(i, new THREE.Color(['#ff5a34', '#ff7a3c', '#f2402c'][i % 3]));
+			return { x: -8 + R() * 14, z: -9 + R() * 11, ph: R(), sp: 0.7 + R() * 0.6, a: R() * TAU };
 		});
+		group.add(petals);
+
+		// a graduation cap waits on the books, on the project table
+		const cap = campus.objects.cap;
+		cap.position.set(2.08, 1.0, -6.3);
+		cap.rotation.set(0.05, 0.5, -0.06);
 
 		// birds
 		const birdGeo = new THREE.BufferGeometry();
@@ -92,7 +98,7 @@ export default {
 		group.add(motes);
 
 		let drawn = -1;
-		const teacherAt = new THREE.Vector3();
+		const teacherAt = new THREE.Vector3(), m4 = new THREE.Matrix4(), pv = new THREE.Vector3(), q4 = new THREE.Quaternion(), eu = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1);
 		return {
 			group,
 			/** @param {any} f */
@@ -112,14 +118,12 @@ export default {
 					drawChalk(chalk.g, 1024, 600, prog);
 					chalk.tex.needsUpdate = true;
 				}
-				// caps fly during the projects station
-				const on = ease(u, 2.2, 2.45) * (1 - ease(u, 3.5, 3.8));
-				for (const c of caps) {
-					const k = (t * 0.36 * c.sp + c.ph) % 1;
-					c.m.visible = on > 0.02;
-					c.m.position.set(c.x + (k - 0.5) * 0.8, 1.35 + Math.sin(k * Math.PI) * 3.4 * on, c.z);
-					c.m.rotation.set(k * TAU * 1.5, k * TAU, k * TAU * 0.5);
-				}
+				drift.forEach((d, i) => {
+					const k = (t * 0.045 * d.sp + d.ph) % 1;
+					pv.set(d.x + k * 3.2 + Math.sin(t * 0.9 + d.a) * 0.35, 5.6 * (1 - k) + 0.02, d.z + Math.cos(t * 0.7 + d.a) * 0.3);
+					petals.setMatrixAt(i, m4.compose(pv, q4.setFromEuler(eu.set(t * 1.7 * d.sp + d.a, d.a, t * 1.1 + d.a)), one));
+				});
+				petals.instanceMatrix.needsUpdate = true;
 				for (const b of birds) {
 					const a = t * 0.07 + b.ph;
 					b.m.position.set(Math.cos(a) * b.r, b.y + Math.sin(t * 0.7 + b.ph) * 1.2, -24 + Math.sin(a) * b.r * 0.6);
@@ -208,15 +212,9 @@ function drawChalk(g, w, h, p) {
 	g.fillStyle = chalk(a(0.75, 0.9));
 	g.font = `italic 400 44px ${FONTS.display}`;
 	g.fillText('+ career: roadmap · résumé · mock interviews', 48, 470);
-	// a little flame doodle
+	// signed off with a small code mark
 	const fk = a(0.88, 1);
-	if (fk > 0) {
-		g.strokeStyle = `rgba(255,200,120,${fk})`;
-		g.lineWidth = 5;
-		g.beginPath();
-		g.moveTo(930, 560);
-		g.bezierCurveTo(880, 520, 905, 470, 930, 440);
-		g.bezierCurveTo(955, 470, 980, 520, 930, 560);
-		g.stroke();
-	}
+	g.fillStyle = `rgba(150, 240, 210, ${fk})`;
+	g.font = `600 46px ${FONTS.mono}`;
+	g.fillText('</>', 880, 545);
 }

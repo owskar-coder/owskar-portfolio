@@ -17,7 +17,7 @@
 	<meta property="og:image" content={card} />
 	<meta property="og:image:width" content="1200" />
 	<meta property="og:image:height" content="630" />
-	<meta property="og:image:alt" content="{me.name} as a 3D character holding a lit candle" />
+	<meta property="og:image:alt" content="{me.name} as a 3D character, coding at a desk at night" />
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="theme-color" content="#07080a" />
 	<link rel="icon" href="/favicon.ico" sizes="32x32" />

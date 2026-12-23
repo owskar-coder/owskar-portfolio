@@ -36,17 +36,17 @@ as a 3D character. The other people in each chapter are real 3D people too.
 
 | # | Chapter | World | Colour |
 |---|---|---|---|
-| 00 | Prologue | Me on a small stage in the dark, holding a lit candle from the family business; six tokens of the chapters orbit me, and the camera dives into the flame | ember on night |
+| 00 | Prologue | My room late at night: me coding at the laptop, cards of code drifting round me; the camera swings over my shoulder and into the screen | blue night, warm lamp |
 | 01 | The Family Flame — Owskar Candles | The workshop (with the crew making candles): melt → mould → cool → count → seal → box, a handshake at the order desk, the tempo out to the district, a tunnel of tech words | amber dusk |
-| 02 | The Day Job — Software Engineer | Night city, the CDC pipeline (PostgreSQL → Debezium → Kafka → ClickHouse → dashboard) as a sculpture, my desk among colleagues | cobalt |
-| 03 | After Hours — Freelance | Rooftop studio, process platforms that light up, builds shipped as parcels | violet / magenta |
-| 04 | Passing the Flame — Mentoring | Sunny campus, students on benches, a chalkboard that draws the final-year-project roadmap | daylight gold |
+| 02 | The Day Job — Software Engineer | Night city, a plaza with a live hologram of schools feeding a big dashboard, my desk among colleagues | cobalt |
+| 03 | After Hours — Freelance | A glass project room: goals planned on a live board, targets handed to the team, clients on a call, a handover handshake, drones carrying deliveries | violet / magenta |
+| 04 | Passing It On — Mentoring | Sunny campus, students on benches, a chalkboard that draws the final-year-project roadmap, petals drifting by | daylight gold |
 | 05 | The Arena — Competitive coding | Contest timer, Accepted verdicts, the podium with the other finalists — then up through a gold ring | crimson |
 | 06 | In the Open — Open source | Floating island: contribution graph, a commit tree, repos in orbit — then a skydive | GitHub green |
-| 07 | The Next Chapter — Contact | Dawn hilltop, one big candle and six small ones in the chapter colours | dawn |
+| 07 | The Next Chapter — Contact | The first laptop again, now as large as a stage above the clouds; it builds a product from an idea and launches it | dawn, teal |
 
 Visitors can jump anywhere: the **Journey** map, the colour-coded progress rail, `←`/`→` between stops,
-`M` for the map, and deep links like `/story/#candles`, `/story/#engineer-pipeline`, `/story/#contact`.
+`M` for the map, and deep links like `/story/#candles`, `/story/#engineer-live`, `/story/#contact`.
 
 ### Edit the words
 
