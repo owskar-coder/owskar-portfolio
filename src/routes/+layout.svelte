@@ -20,7 +20,8 @@
 	<meta property="og:image:alt" content="{me.name} as a 3D character, coding at a desk at night" />
 	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="theme-color" content="#07080a" />
-	<link rel="icon" href="/favicon.ico" sizes="32x32" />
+	<link rel="icon" href="/favicon.ico" sizes="48x48" />
+	<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
 	<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	<link rel="manifest" href="/site.webmanifest" />
